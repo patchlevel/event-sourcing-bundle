@@ -67,7 +67,7 @@ final class SubscriptionRebuildAfterFileChangeListenerTest extends TestCase
     {
         $item = $this->createMock(CacheItemInterface::class);
         $item->expects($this->once())->method('get')->willReturn(1);
-        $item->expects($this->once())->method('set')->with($this->isType('int'))->willReturnSelf();
+        $item->expects($this->once())->method('set')->with($this->isInt())->willReturnSelf();
 
         $cache = $this->createMock(CacheItemPoolInterface::class);
         $cache->expects($this->once())->method('getItem')->with('from-beginning')->willReturn($item);
@@ -127,7 +127,7 @@ final class SubscriptionRebuildAfterFileChangeListenerTest extends TestCase
         int $requestType = HttpKernelInterface::MAIN_REQUEST,
     ): RequestEvent {
         return new RequestEvent(
-            $this->createMock(HttpKernelInterface::class),
+            $this->createStub(HttpKernelInterface::class),
             Request::create($uri),
             $requestType,
         );

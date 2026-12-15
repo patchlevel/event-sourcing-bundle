@@ -294,7 +294,7 @@ final class PatchlevelEventSourcingBundleTest extends TestCase
 
     public function testCustomStore(): void
     {
-        $store = $this->createMock(Store::class);
+        $store = $this->createStub(Store::class);
 
         $container = new ContainerBuilder();
 
@@ -320,7 +320,7 @@ final class PatchlevelEventSourcingBundleTest extends TestCase
     {
         $this->expectException(InvalidConfigurationException::class);
 
-        $store = $this->createMock(Store::class);
+        $store = $this->createStub(Store::class);
 
         $container = new ContainerBuilder();
 
@@ -452,7 +452,7 @@ final class PatchlevelEventSourcingBundleTest extends TestCase
 
     public function testSymfonyEventBus(): void
     {
-        $eventBus = $this->createMock(MessageBusInterface::class);
+        $eventBus = $this->createStub(MessageBusInterface::class);
 
         $container = new ContainerBuilder();
         $container->set('my_event_bus', $eventBus);
@@ -475,7 +475,7 @@ final class PatchlevelEventSourcingBundleTest extends TestCase
 
     public function testPsr14EventBus(): void
     {
-        $eventBus = $this->createMock(EventDispatcherInterface::class);
+        $eventBus = $this->createStub(EventDispatcherInterface::class);
 
         $container = new ContainerBuilder();
         $container->set('my_event_bus', $eventBus);
@@ -498,7 +498,7 @@ final class PatchlevelEventSourcingBundleTest extends TestCase
 
     public function testCustomEventBus(): void
     {
-        $eventBus = $this->createMock(EventBus::class);
+        $eventBus = $this->createStub(EventBus::class);
 
         $container = new ContainerBuilder();
         $container->set('my_event_bus', $eventBus);
@@ -762,7 +762,7 @@ final class PatchlevelEventSourcingBundleTest extends TestCase
 
     public function testSubscriptionCleanupWithDoctrine(): void
     {
-        $registry = $this->createMock(ManagerRegistry::class);
+        $registry = $this->createStub(ManagerRegistry::class);
 
         $container = new ContainerBuilder();
         $container->set('doctrine', $registry);
@@ -865,7 +865,7 @@ final class PatchlevelEventSourcingBundleTest extends TestCase
 
     public function testPsr16SnapshotAdapter(): void
     {
-        $simpleCache = $this->createMock(CacheInterface::class);
+        $simpleCache = $this->createStub(CacheInterface::class);
 
         $container = new ContainerBuilder();
         $container->set('simple_cache', $simpleCache);
@@ -893,7 +893,7 @@ final class PatchlevelEventSourcingBundleTest extends TestCase
 
     public function testCustomSnapshotAdapter(): void
     {
-        $customSnapshotStore = $this->createMock(SnapshotStore::class);
+        $customSnapshotStore = $this->createStub(SnapshotStore::class);
 
         $container = new ContainerBuilder();
         $container->set('my_snapshot_store', $customSnapshotStore);
@@ -1327,7 +1327,7 @@ final class PatchlevelEventSourcingBundleTest extends TestCase
 
     public function testPsrClock(): void
     {
-        $psrClock = $this->createMock(ClockInterface::class);
+        $psrClock = $this->createStub(ClockInterface::class);
 
         $container = new ContainerBuilder();
         $container->set('clock', $psrClock);
@@ -1605,7 +1605,7 @@ final class PatchlevelEventSourcingBundleTest extends TestCase
 
     public function testRetryStrategyCustom(): void
     {
-        $retryStrategy = $this->createMock(RetryStrategy::class);
+        $retryStrategy = $this->createStub(RetryStrategy::class);
 
         $container = new ContainerBuilder();
         $container->set('my_retry_strategy', $retryStrategy);
@@ -1752,7 +1752,7 @@ final class PatchlevelEventSourcingBundleTest extends TestCase
 
     public function testFullBuild(): void
     {
-        $psrClock = $this->createMock(ClockInterface::class);
+        $psrClock = $this->createStub(ClockInterface::class);
 
         $container = new ContainerBuilder();
         $container->set('clock', $psrClock);
@@ -1835,13 +1835,13 @@ final class PatchlevelEventSourcingBundleTest extends TestCase
             ->willReturn(new PostgreSQLPlatform());
 
         $container->set('doctrine.dbal.eventstore_connection', $connection);
-        $container->set('event.bus', $this->createMock(MessageBusInterface::class));
-        $container->set('command.bus', $this->createMock(MessageBusInterface::class));
-        $container->set('query.bus', $this->createMock(MessageBusInterface::class));
-        $container->set('cache.default', $this->createMock(CacheItemPoolInterface::class));
-        $container->set('event_dispatcher', $this->createMock(EventDispatcherInterface::class));
+        $container->set('event.bus', $this->createStub(MessageBusInterface::class));
+        $container->set('command.bus', $this->createStub(MessageBusInterface::class));
+        $container->set('query.bus', $this->createStub(MessageBusInterface::class));
+        $container->set('cache.default', $this->createStub(CacheItemPoolInterface::class));
+        $container->set('event_dispatcher', $this->createStub(EventDispatcherInterface::class));
         $container->set('services_resetter', new ServicesResetter(new ArrayObject(), []));
-        $container->set(LoggerInterface::class, $this->createMock(LoggerInterface::class));
+        $container->set(LoggerInterface::class, $this->createStub(LoggerInterface::class));
 
         $extension = new PatchlevelEventSourcingExtension();
         $extension->load($config, $container);
