@@ -74,7 +74,7 @@ final class AutoSetupListenerTest extends TestCase
         int $requestType = HttpKernelInterface::MAIN_REQUEST,
     ): RequestEvent {
         return new RequestEvent(
-            $this->createMock(HttpKernelInterface::class),
+            $this->createStub(HttpKernelInterface::class),
             Request::create($uri),
             $requestType,
         );
