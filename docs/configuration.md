@@ -645,6 +645,112 @@ patchlevel_event_sourcing:
 You can find out more about instant retry [here](/docs/event-sourcing/latest/command-bus/#instant-retry).
 :::
 
+### Async Commands
+
+Commands can also be handled in the background by a messenger worker.
+Define a transport and route the commands that should be handled asynchronously to it.
+All other commands are still handled in the current process.
+
+```yaml
+framework:
+    messenger:
+        default_bus: command.bus
+        buses:
+            command.bus: ~
+        transports:
+            async: '%env(MESSENGER_TRANSPORT_DSN)%'
+        routing:
+            App\Profile\Command\ChangeName: async
+```
+You still dispatch the command with our command bus. The aggregate handlers are registered as messenger handlers,
+so the worker finds them on its own.
+
+```bash
+bin/console messenger:consume async
+```
+
+:::note
+You can find out more about transports, routing and workers in
+the [symfony documentation](https://symfony.com/doc/current/messenger.html#transports-async-queued-messages).
+:::
+
+#### Retry
+
+The [instant retry](#instant-retry) does not apply to async commands. It only prevents the race in a synchronous process,
+the messenger has better options for that. By default, a failed command is retried three times with an increasing delay.
+You can change this with the retry strategy of the transport.
+
+```yaml
+framework:
+    messenger:
+        transports:
+            async:
+                dsn: '%env(MESSENGER_TRANSPORT_DSN)%'
+                retry_strategy:
+                    max_retries: 5
+                    delay: 500
+                    multiplier: 2
+```
+This also covers multiple workers that handle commands for the same aggregate at the same time. Only one of them can store
+its events, the others fail with `AggregateOutdated` and are retried. Nothing was stored in this case.
+
+:::tip
+With many commands for the same aggregate you can also route them to a transport of their own that is consumed by a single
+worker, then there is no conflict between them.
+:::
+
+#### Repeated Commands
+
+An async command can be handled more than once. This happens if something fails after the events were stored:
+the worker is killed before it acknowledges the command, or a synchronous listener or subscriber throws an exception.
+The command is then handled again, by the retry strategy or later with `messenger:failed:retry`,
+and the events are recorded again.
+
+If this is a problem for a command, give it a unique reference and let the aggregate ignore the ones it already knows.
+
+```php
+namespace App\Account;
+
+use App\Account\Command\Deposit;
+use App\Account\Event\MoneyDeposited;
+use Patchlevel\EventSourcing\Aggregate\BasicAggregateRoot;
+use Patchlevel\EventSourcing\Attribute\Aggregate;
+use Patchlevel\EventSourcing\Attribute\Apply;
+use Patchlevel\EventSourcing\Attribute\Handle;
+use Patchlevel\EventSourcing\Attribute\Id;
+
+#[Aggregate('account')]
+final class Account extends BasicAggregateRoot
+{
+    #[Id]
+    private AccountId $id;
+    /** @var array<string, true> */
+    private array $references = [];
+
+    #[Handle]
+    public function deposit(Deposit $command): void
+    {
+        if (isset($this->references[$command->reference])) {
+            return;
+        }
+
+        $this->recordThat(new MoneyDeposited($this->id, $command->amount, $command->reference));
+    }
+
+    #[Apply]
+    protected function applyMoneyDeposited(MoneyDeposited $event): void
+    {
+        $this->references[$event->reference] = true;
+    }
+}
+```
+
+:::warning
+Do not dispatch async commands within an open database transaction. The command is sent right away, so the worker can
+handle it before the transaction is committed and does not find the aggregate, and it handles the command even if
+the transaction is rolled back. Only a doctrine transport that uses the same connection takes part in the transaction.
+:::
+
 ## Query Bus
 
 You can enable the query bus integration to use queries to retrieve data from your system. For this bundle we provide
