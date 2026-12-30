@@ -54,6 +54,7 @@ final class UidNormalizer implements Normalizer, TypeAwareNormalizer
         return Uuid::fromString($value);
     }
 
+    /** @param Type<mixed>|null $type */
     public function handleType(Type|null $type): void
     {
         if ($type === null || $this->uidClass !== null) {
@@ -76,7 +77,10 @@ final class UidNormalizer implements Normalizer, TypeAwareNormalizer
             return;
         }
 
-        $this->uidClass = $type->getClassName();
+        /** @var class-string<AbstractUid> $className */
+        $className = $type->getClassName();
+
+        $this->uidClass = $className;
     }
 
     public function getClassName(): string
