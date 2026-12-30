@@ -15,7 +15,10 @@ final class SymfonyGuesser implements Guesser
     public function guess(ObjectType $type): Normalizer|null
     {
         if ($type->isIdentifiedBy(AbstractUid::class)) {
-            return new UidNormalizer($type->getClassName());
+            /** @var class-string<AbstractUid> $className */
+            $className = $type->getClassName();
+
+            return new UidNormalizer($className);
         }
 
         if ($type->isIdentifiedBy(DatePoint::class)) {
