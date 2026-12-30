@@ -1,4 +1,4 @@
-# Event-Sourcing-Bundle
+# Event Sourcing Bundle for Symfony
 
 An event sourcing bundle, complete with all the essential features,
 powered by the reliable Doctrine ecosystem and focused on developer experience.

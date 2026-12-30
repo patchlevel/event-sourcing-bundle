@@ -247,6 +247,8 @@ final class DTO
 ```
 ## Upcasting
 
+An upcaster converts the payload of a stored event to its current structure:
+
 ```php
 use Patchlevel\EventSourcing\Serializer\Upcast\Upcast;
 use Patchlevel\EventSourcing\Serializer\Upcast\Upcaster;
