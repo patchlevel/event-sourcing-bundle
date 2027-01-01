@@ -41,6 +41,7 @@ use Patchlevel\EventSourcing\Console\Command\SubscriptionSetupCommand;
 use Patchlevel\EventSourcing\Console\Command\SubscriptionStatusCommand;
 use Patchlevel\EventSourcing\Console\Command\SubscriptionTeardownCommand;
 use Patchlevel\EventSourcing\Console\Command\WatchCommand;
+use Patchlevel\EventSourcing\Cryptography\DoctrineCipherKeyStore;
 use Patchlevel\EventSourcing\EventBus\DefaultEventBus;
 use Patchlevel\EventSourcing\EventBus\EventBus;
 use Patchlevel\EventSourcing\EventBus\Psr14EventBus;
@@ -127,6 +128,7 @@ use Patchlevel\EventSourcingBundle\Tests\Fixtures\SnapshotableProfile;
 use Patchlevel\Hydrator\CoreExtension;
 use Patchlevel\Hydrator\Cryptography\PayloadCryptographer;
 use Patchlevel\Hydrator\Cryptography\PersonalDataPayloadCryptographer;
+use Patchlevel\Hydrator\Cryptography\Store\CipherKeyStore;
 use Patchlevel\Hydrator\Extension\Cryptography\CryptographyExtension;
 use Patchlevel\Hydrator\Extension\Lifecycle\LifecycleExtension;
 use Patchlevel\Hydrator\Guesser\BuiltInGuesser;
@@ -137,6 +139,7 @@ use Patchlevel\Hydrator\Metadata\Psr6MetadataFactory as Psr6HydratorMetadataFact
 use Patchlevel\Hydrator\MetadataHydrator;
 use Patchlevel\Hydrator\StackHydrator;
 use PHPUnit\Framework\Attributes\RequiresMethod;
+use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
 use Psr\Cache\CacheItemPoolInterface;
 use Psr\Clock\ClockInterface;
@@ -155,6 +158,7 @@ use Symfony\Component\DependencyInjection\Reference;
 use Symfony\Component\HttpKernel\DependencyInjection\ServicesResetter;
 use Symfony\Component\Messenger\MessageBusInterface;
 
+use function base64_encode;
 use function hash;
 use function sprintf;
 use function sys_get_temp_dir;
@@ -1748,6 +1752,60 @@ final class PatchlevelEventSourcingBundleTest extends TestCase
         );
 
         self::assertInstanceOf(PersonalDataPayloadCryptographer::class, $container->get(PayloadCryptographer::class));
+    }
+
+    public function testCryptographyKeyCacheIsResetBetweenWorkerIterations(): void
+    {
+        $container = new ContainerBuilder();
+
+        $this->compileContainer(
+            $container,
+            [
+                'patchlevel_event_sourcing' => [
+                    'connection' => ['service' => 'doctrine.dbal.eventstore_connection'],
+                    'cryptography' => ['algorithm' => 'aes256'],
+                ],
+            ],
+        );
+
+        $connection = $container->get('doctrine.dbal.eventstore_connection');
+        self::assertInstanceOf(MockObject::class, $connection);
+
+        $connection
+            ->expects($this->exactly(2))
+            ->method('fetchAssociative')
+            ->willReturn([
+                'subject_id' => 'foo',
+                'crypto_key' => base64_encode('key'),
+                'crypto_method' => 'aes256',
+                'crypto_iv' => base64_encode('iv'),
+            ]);
+
+        $services = [];
+        $methods = [];
+
+        foreach ($container->findTaggedServiceIds('kernel.reset') as $id => $tags) {
+            $services[$id] = $container->get($id);
+            $methods[$id] = [];
+
+            foreach ($tags as $tag) {
+                self::assertIsArray($tag);
+                self::assertIsString($tag['method']);
+                $methods[$id][] = $tag['method'];
+            }
+        }
+
+        $servicesResetter = new ServicesResetter(new ArrayObject($services), $methods);
+
+        $cipherKeyStore = $container->get(CipherKeyStore::class);
+        self::assertInstanceOf(DoctrineCipherKeyStore::class, $cipherKeyStore);
+
+        $cipherKeyStore->get('foo');
+        $cipherKeyStore->get('foo');
+
+        $servicesResetter->reset();
+
+        $cipherKeyStore->get('foo');
     }
 
     public function testFullBuild(): void

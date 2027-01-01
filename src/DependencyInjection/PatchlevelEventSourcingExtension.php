@@ -1379,7 +1379,8 @@ final class PatchlevelEventSourcingExtension extends Extension
             ->setArguments([
                 new Reference('event_sourcing.dbal_connection'),
             ])
-            ->addTag('event_sourcing.doctrine_schema_configurator');
+            ->addTag('event_sourcing.doctrine_schema_configurator')
+            ->addTag('kernel.reset', ['method' => 'clear']);
         $container->setAlias(CipherKeyStore::class, DoctrineCipherKeyStore::class);
 
         $container->register(OpensslCipher::class);
